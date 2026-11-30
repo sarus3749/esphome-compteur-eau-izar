@@ -26,6 +26,8 @@ public:
 
   std::optional<Frame> convert_to_frame();
   size_t raw_size() const { return this->data_.size(); }
+  const std::vector<uint8_t> &raw_data() const { return this->data_; }  // diagnostic temporaire
+  int8_t raw_rssi() const { return this->rssi_; }                        // diagnostic temporaire (dBm)
 
 protected:
   std::vector<uint8_t> data_;

@@ -48,10 +48,21 @@ void Radio::loop() {
   // Diagnostic temporaire : résultat des CRC des trames de 45 octets, à rapprocher de la ligne FREQEST.
   // (la taille doit être lue avant convert_to_frame, qui consomme les données)
   const bool full_frame = p->raw_size() == 45;
+  // Octets bruts (avant décodage) des trames fortes, pour voir où elles se cassent.
+  char hex[45 * 2 + 1] = {0};
+  const int8_t rssi_dbm = p->raw_rssi();
+  const bool log_hex = full_frame && rssi_dbm > -75;
+  if (log_hex) {
+    const auto &raw = p->raw_data();
+    for (size_t i = 0; i < 45; i++)
+      snprintf(hex + i * 2, 3, "%02X", raw[i]);
+  }
   auto frame = p->convert_to_frame();
 
   if (full_frame)
     ESP_LOGI(TAG, "Trame de 45 octets : CRC %s", frame ? "valide" : "faux");
+  if (log_hex)
+    ESP_LOGI(TAG, "Octets bruts (%d dBm, CRC %s) : %s", (int) rssi_dbm, frame ? "valide" : "faux", hex);
 
   if (!frame)
     return;
