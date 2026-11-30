@@ -192,6 +192,14 @@ protected:
   uint8_t get_rx_bytes();
 
   int8_t last_rssi_{0};
+  // Diagnostic temporaire : la radio est-elle à l'écoute ? Compteurs sur 60 s, tous lus et écrits
+  // par la seule tâche de réception.
+  uint32_t diag_polls_{0};      // sondages de l'état (toutes les 50 ms au repos)
+  uint32_t diag_rx_{0};         // sondages où MARCSTATE = RX
+  uint32_t diag_restarts_{0};   // redémarrages de la réception (SIDLE, SFRX, SRX)
+  uint32_t diag_syncs_{0};      // mots de synchro détectés (trames lues)
+  uint8_t diag_last_other_{0};  // dernier état différent de RX vu au sondage
+  uint32_t diag_last_log_ms_{0};
   int8_t last_freqest_{0};  // diagnostic temporaire : décalage de fréquence de la dernière trame
 
   // Trame entière lue dans la FIFO une fois la réception terminée

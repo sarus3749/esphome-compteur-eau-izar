@@ -298,6 +298,7 @@ void CC1101::restart_rx() {
   }
 
   // Flush RX FIFO (also leaves RXFIFO_OVERFLOW)
+  this->diag_restarts_++;
   this->strobe(CC1101_SFRX);
 
   ulTaskNotifyTake(pdTRUE, 0);
@@ -322,6 +323,33 @@ uint8_t CC1101::wait_marcstate_(uint8_t state, uint32_t timeout_us) {
 bool CC1101::idle_restart_ready() {
   if (this->reset_requested_)
     return true;
+
+  // Diagnostic temporaire. L'erratum TI SWRZ020 dit que MARCSTATE peut être faux hors IDLE :
+  // on le relit jusqu'à obtenir deux fois la même valeur (3 lectures au plus).
+  {
+    uint8_t m = this->read_status_register(CC1101_MARCSTATE) & 0x1F;
+    for (int i = 0; i < 2; i++) {
+      const uint8_t m2 = this->read_status_register(CC1101_MARCSTATE) & 0x1F;
+      if (m2 == m)
+        break;
+      m = m2;
+    }
+    this->diag_polls_++;
+    if (m == CC1101_MARCSTATE_RX)
+      this->diag_rx_++;
+    else
+      this->diag_last_other_ = m;
+    const uint32_t now = millis();
+    if (this->diag_last_log_ms_ == 0) {
+      this->diag_last_log_ms_ = now;
+    } else if (now - this->diag_last_log_ms_ >= 60000) {
+      ESP_LOGI(TAG, "ETAT RADIO (60 s) : %u sondages, %u en RX (dernier autre etat 0x%02X), %u redemarrages RX, %u synchros",
+               (unsigned) this->diag_polls_, (unsigned) this->diag_rx_, (unsigned) this->diag_last_other_,
+               (unsigned) this->diag_restarts_, (unsigned) this->diag_syncs_);
+      this->diag_polls_ = this->diag_rx_ = this->diag_restarts_ = this->diag_syncs_ = 0;
+      this->diag_last_log_ms_ = now;
+    }
+  }
   // TI SWRS061I, PKTSTATUS: SFD bit 3, GDO2 bit 2, GDO0 bit 0.
   // GDO status is non-inverted, even with IOCFG2=0x46 and IOCFG0=0x40.
   // A set bit means sync/FIFO activity; do not refresh in that case.
@@ -353,6 +381,7 @@ bool CC1101::read_in_task(uint8_t *buffer, size_t length, uint32_t offset) {
   // CC1101 ait fini de recevoir ses 45 octets (il repasse seul à l'état IDLE), on lit toute la
   // FIFO en une fois au repos, puis on rend les octets demandés aux appels suivants.
   if (offset == 0) {
+    this->diag_syncs_++;
     this->frame_len_ = 0;
     this->frame_pos_ = 0;
     // AUCUN accès SPI tant que la trame est en cours. Sur ce montage, chaque accès au bus
