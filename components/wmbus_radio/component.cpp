@@ -1,4 +1,5 @@
 #include "component.h"
+#include "log_flags.h"
 
 #include "esphome/core/hal.h"
 
@@ -19,6 +20,10 @@
 
 namespace esphome {
 namespace wmbus_radio {
+
+volatile bool log_trames = true;
+volatile bool log_crc = true;
+volatile bool log_octets = true;
 static const char *TAG = "wmbus";
 
 void Radio::setup() {
@@ -51,7 +56,7 @@ void Radio::loop() {
   // Octets bruts (avant décodage) des trames fortes, pour voir où elles se cassent.
   char hex[45 * 2 + 1] = {0};
   const int8_t rssi_dbm = p->raw_rssi();
-  const bool log_hex = full_frame && rssi_dbm > -75;
+  const bool log_hex = log_octets && full_frame && rssi_dbm > -75;
   if (log_hex) {
     const auto &raw = p->raw_data();
     for (size_t i = 0; i < 45; i++)
@@ -59,7 +64,7 @@ void Radio::loop() {
   }
   auto frame = p->convert_to_frame();
 
-  if (full_frame)
+  if (full_frame && log_crc)
     ESP_LOGI(TAG, "Trame de 45 octets : CRC %s", frame ? "valide" : "faux");
   if (log_hex)
     ESP_LOGI(TAG, "Octets bruts (%d dBm, CRC %s) : %s", (int) rssi_dbm, frame ? "valide" : "faux", hex);

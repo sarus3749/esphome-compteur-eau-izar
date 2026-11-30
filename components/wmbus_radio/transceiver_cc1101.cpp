@@ -1,4 +1,5 @@
 #include "transceiver_cc1101.h"
+#include "log_flags.h"
 
 #include "esphome/core/log.h"
 
@@ -83,7 +84,7 @@ void CC1101::configure_radio_() {
   // la valeur de FREQEST dans FSCTRL0.FREQOFF). FREQEST vaut +51 (butée, +81 kHz) sur toutes les
   // vraies trames reçues. Les essais précédents (51 puis 67) étaient faussés par le redémarrage RX
   // toutes les 50 ms, supprimé depuis. Si la part de trames valides n'augmente pas : revenir à 0x00.
-  this->write_register(CC1101_FSCTRL0, 51);
+  this->write_register(CC1101_FSCTRL0, this->tune_value_[0]);
 
   ESP_LOGVV(TAG, "setting radio frequency");
   // FREQ = (f_carrier * 2^16) / f_xtal
@@ -99,9 +100,9 @@ void CC1101::configure_radio_() {
   // 0x5B / 0xF8 (99,98 kBaud, 325 kHz de bande) : etat du build de la PR #28, seul avec lequel
   // des voisins Izar ont ete decodes sur ce montage. Avec 0x5C/0x04 (valeurs des projets de
   // reference) : 0 detection en 60 s (mesure du 28/11 00:29).
-  this->write_register(CC1101_MDMCFG4, 0x5B);
+  this->write_register(CC1101_MDMCFG4, this->tune_value_[3]);
   // MDMCFG3: Data rate mantissa
-  this->write_register(CC1101_MDMCFG3, 0xF8);
+  this->write_register(CC1101_MDMCFG3, this->tune_value_[4]);
   // MDMCFG2: Modulation format (2-FSK), sync mode (16/16 sync word bits)
   this->write_register(CC1101_MDMCFG2, 0x06);
   // MDMCFG1: FEC disabled, preamble 4 bytes
@@ -113,7 +114,7 @@ void CC1101::configure_radio_() {
   // Deviation: ~50 kHz
   // DEVIATION = (f_xtal / 2^17) * (8 + DEVIATION_M) * 2^DEVIATION_E
   // Valeur d'origine (38 kHz), voir ci-dessus
-  this->write_register(CC1101_DEVIATN, 0x44);
+  this->write_register(CC1101_DEVIATN, this->tune_value_[5]);
 
   ESP_LOGVV(TAG, "configuring state machine");
   // MCSM2: RX time qualifier enabled
@@ -130,14 +131,14 @@ void CC1101::configure_radio_() {
   // réception longue sans trafic l'algorithme « dérive vers les limites en suivant le bruit ».
   // Mesuré sur le montage avec FOCCFG 0x0E (gate à 0) : FREQEST bloqué à +/-51 (limite BW/4 =
   // +/-81 kHz) sur la plupart des trames, 37 % seulement de CRC valides.
-  this->write_register(CC1101_FOCCFG, 0x2E);
+  this->write_register(CC1101_FOCCFG, this->tune_value_[1]);
   // BSCFG: Bit synchronization
-  this->write_register(CC1101_BSCFG, 0xBF);
+  this->write_register(CC1101_BSCFG, this->tune_value_[2]);
   // AGC control
-  this->write_register(CC1101_AGCCTRL2, 0x43);
-  this->write_register(CC1101_AGCCTRL1, 0x09);
+  this->write_register(CC1101_AGCCTRL2, this->tune_value_[6]);
+  this->write_register(CC1101_AGCCTRL1, this->tune_value_[7]);
   // AGCCTRL0 0xB5 : identique aux quatre configurations Izar de reference (gain fige apres synchro).
-  this->write_register(CC1101_AGCCTRL0, 0xB5);
+  this->write_register(CC1101_AGCCTRL0, this->tune_value_[8]);
 
   ESP_LOGVV(TAG, "configuring WOR");
   // Wake-on-Radio: disabled (but configured for compatibility)
@@ -280,6 +281,24 @@ void CC1101::restart_rx() {
   // missing or stuck chip cannot hang the radio task.
   this->strobe(CC1101_SIDLE);
   const uint8_t state = this->wait_marcstate_(CC1101_MARCSTATE_IDLE, 5000);
+
+  // Réglages demandés depuis Home Assistant : écrits ici, la puce étant au repos.
+  if (this->tune_any_ && state == CC1101_MARCSTATE_IDLE) {
+    static const uint8_t regs[TUNE_COUNT] = {CC1101_FSCTRL0, CC1101_FOCCFG,  CC1101_BSCFG,
+                                              CC1101_MDMCFG4, CC1101_MDMCFG3, CC1101_DEVIATN,
+                                              CC1101_AGCCTRL2, CC1101_AGCCTRL1, CC1101_AGCCTRL0};
+    static const char *const names[TUNE_COUNT] = {"FSCTRL0", "FOCCFG",  "BSCFG",    "MDMCFG4", "MDMCFG3",
+                                                  "DEVIATN", "AGCCTRL2", "AGCCTRL1", "AGCCTRL0"};
+    this->tune_any_ = false;
+    for (size_t i = 0; i < TUNE_COUNT; i++) {
+      if (!this->tune_pending_[i])
+        continue;
+      this->tune_pending_[i] = false;
+      this->write_register(regs[i], this->tune_value_[i]);
+      ESP_LOGI(TAG, "Reglage %s = 0x%02X (%d) applique", names[i], this->tune_value_[i],
+               (int) this->tune_value_[i]);
+    }
+  }
   if (state != CC1101_MARCSTATE_IDLE && state != CC1101_MARCSTATE_RXFIFO_OVERFLOW) {
     // SFRX is only valid in IDLE or RXFIFO_OVERFLOW: try again on the next restart.
     const uint32_t now = millis();
@@ -323,43 +342,9 @@ uint8_t CC1101::wait_marcstate_(uint8_t state, uint32_t timeout_us) {
 }
 
 bool CC1101::idle_restart_ready() {
-  if (this->reset_requested_)
-    return true;
-
-  // Diagnostic temporaire. L'erratum TI SWRZ020 dit que MARCSTATE peut être faux hors IDLE :
-  // on le relit jusqu'à obtenir deux fois la même valeur (3 lectures au plus).
-  {
-    uint8_t m = this->read_status_register(CC1101_MARCSTATE) & 0x1F;
-    for (int i = 0; i < 2; i++) {
-      const uint8_t m2 = this->read_status_register(CC1101_MARCSTATE) & 0x1F;
-      if (m2 == m)
-        break;
-      m = m2;
-    }
-    this->diag_polls_++;
-    if (m == CC1101_MARCSTATE_RX)
-      this->diag_rx_++;
-    else
-      this->diag_last_other_ = m;
-    const uint32_t now = millis();
-    if (this->diag_last_log_ms_ == 0) {
-      this->diag_last_log_ms_ = now;
-    } else if (now - this->diag_last_log_ms_ >= 60000) {
-      ESP_LOGI(TAG, "ETAT RADIO (60 s) : %u sondages, %u en RX (dernier autre etat 0x%02X), %u redemarrages RX, %u synchros",
-               (unsigned) this->diag_polls_, (unsigned) this->diag_rx_, (unsigned) this->diag_last_other_,
-               (unsigned) this->diag_restarts_, (unsigned) this->diag_syncs_);
-      this->diag_polls_ = this->diag_rx_ = this->diag_restarts_ = this->diag_syncs_ = 0;
-      this->diag_last_log_ms_ = now;
-    }
-  }
-  // TI SWRS061I, PKTSTATUS: SFD bit 3, GDO2 bit 2, GDO0 bit 0.
-  // GDO status is non-inverted, even with IOCFG2=0x46 and IOCFG0=0x40.
-  // A set bit means sync/FIFO activity; do not refresh in that case.
-  constexpr uint8_t active_mask = (1u << 3) | (1u << 2) | (1u << 0);
-  if (this->read_status_register(CC1101_PKTSTATUS) & active_mask)
-    return false;
-  // Include the overflow bit: 0x80 must not look like an empty FIFO.
-  return this->read_status_register(CC1101_RXBYTES) == 0;
+  // Aucun accès SPI ici : on regarde seulement si un reset ou un réglage attend d'être appliqué.
+  // (Lire l'état de la puce pendant la réception faisait perdre les trames.)
+  return this->reset_requested_ || this->tune_any_;
 }
 
 int8_t CC1101::get_rssi() {
@@ -415,9 +400,11 @@ bool CC1101::read_in_task(uint8_t *buffer, size_t length, uint32_t offset) {
     // Diagnostic temporaire : FREQEST (SWRS061I, registre 0x32), entier signé, 1 pas = f_xosc / 2^14
     // = 26 MHz / 16384 = 1587 Hz.
     this->last_freqest_ = (int8_t)this->read_status_register(CC1101_FREQEST);
-    ESP_LOGI(TAG, "Trame : FREQEST=%d (%d Hz), RSSI brut=%d, %u us apres le dernier redemarrage RX",
-             (int) this->last_freqest_, (int) this->last_freqest_ * 1587, (int) this->last_rssi_,
-             (unsigned) this->diag_sync_age_us_);
+    if (log_trames) {
+      ESP_LOGI(TAG, "Trame : FREQEST=%d (%d Hz), RSSI brut=%d, %u us apres le dernier redemarrage RX",
+               (int) this->last_freqest_, (int) this->last_freqest_ * 1587, (int) this->last_rssi_,
+               (unsigned) this->diag_sync_age_us_);
+    }
 
     const uint8_t rxbytes_raw = this->read_status_register(CC1101_RXBYTES);
     if ((rxbytes_raw & 0x80) || marcstate == CC1101_MARCSTATE_RXFIFO_OVERFLOW) {

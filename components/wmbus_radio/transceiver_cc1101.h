@@ -170,14 +170,32 @@ public:
   bool read_in_task(uint8_t *buffer, size_t length, uint32_t offset) override;
   gpio::InterruptType get_interrupt_type() override { return gpio::INTERRUPT_FALLING_EDGE; }
   void restart_rx() override;
-  // Réception continue : aucun accès SPI tant qu'aucune trame n'est détectée (seul le délai de
-  // 60 s de la tâche radio redémarre la réception).
+  // Réception continue : toutes les 500 ms la tâche radio regarde seulement si une demande (reset ou
+  // réglage) est en attente, sans aucun accès SPI ; sinon la réception n'est pas touchée.
   uint32_t idle_refresh_interval_ms() override { return 0; }
   bool idle_restart_ready() override;
+  void request_tune(size_t index, uint8_t value) override {
+    if (index >= TUNE_COUNT)
+      return;
+    this->tune_value_[index] = value;
+    this->tune_pending_[index] = true;
+    this->tune_any_ = true;
+  }
+  int tune_default(size_t index) override {
+    if (index >= TUNE_COUNT)
+      return 0;
+    return index == 0 ? (int) (int8_t) this->tune_value_[0] : (int) this->tune_value_[index];
+  }
   int8_t get_rssi() override;
   const char *get_name() override;
 
 protected:
+  // Réglages modifiables en direct, dans cet ordre : FSCTRL0, FOCCFG, BSCFG, MDMCFG4, MDMCFG3,
+  // DEVIATN, AGCCTRL2, AGCCTRL1, AGCCTRL0. Les valeurs initiales sont celles écrites au démarrage.
+  static constexpr size_t TUNE_COUNT = 9;
+  uint8_t tune_value_[TUNE_COUNT] = {51, 0x2E, 0xBF, 0x5B, 0xF8, 0x44, 0x43, 0x09, 0xB5};
+  bool tune_pending_[TUNE_COUNT] = {false, false, false, false, false, false, false, false, false};
+  volatile bool tune_any_{false};
   uint8_t wait_marcstate_(uint8_t state, uint32_t timeout_us);
   uint32_t last_idle_timeout_log_{0};
   uint32_t last_reinit_ms_{0};
