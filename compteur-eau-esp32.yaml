@@ -34,7 +34,7 @@ substitutions:
   # Identifiant radio du compteur, calculé depuis le numéro imprimé sur le
   # compteur (H21CA112674 : 0x20000000 + 21112674 = 0x21422762), règle du
   # driver izar de wmbusmeters. A confirmer dans les logs.
-  meter_id: "0x21422762"
+  meter_id: "0x00000000"
 
 esphome:
   name: ${name}
@@ -49,7 +49,7 @@ external_components:
   # Pilote radio corrigé pour le CC1101 (voir components/wmbus_radio/CORRECTIF.md)
   # refresh: always : toujours la dernière version (sinon ESPHome garde une copie
   # en cache, que « Clean Build Files » n'efface pas).
-  - source: github://sarus3749/esphome-compteur-eau-izar@main
+  - source: github://sarus3749/esphome-compteur-eau-izar@retour-28-11
     components: [wmbus_radio, wmbus_meter]
     refresh: always
   - source: github://SzczepanLeon/esphome-components@main
