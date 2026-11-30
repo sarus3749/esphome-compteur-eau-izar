@@ -21,9 +21,9 @@
 namespace esphome {
 namespace wmbus_radio {
 
-volatile bool log_trames = false;
+volatile bool log_trames = true;
 volatile bool log_crc = true;
-volatile bool log_octets = false;
+volatile bool log_octets = true;
 static const char *TAG = "wmbus";
 
 void Radio::setup() {

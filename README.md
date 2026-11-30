@@ -122,8 +122,8 @@ L'ID radio se calcule depuis le numéro imprimé **sur le compteur** (forme `H21
 | Signal WiFi, Uptime, Statut | Diagnostic | |
 | Redémarrer | Diagnostic | Redémarre l'ESP32 |
 | Réinitialiser la radio | Diagnostic | Réinitialise le CC1101 sans redémarrer l'ESP32 |
-| Journal : … (3 interrupteurs) | Configuration | Active ou coupe les lignes de diagnostic (une ligne par trame, CRC, octets bruts) ; par défaut seul le CRC est actif, l'état est mémorisé |
-| FSCTRL0, FOCCFG, BSCFG, MDMCFG4, MDMCFG3, DEVIATN, AGCCTRL2/1/0 | Configuration | Règle le CC1101 en direct (valeur décimale du registre), sans reflasher ; valeurs mémorisées pour le prochain démarrage |
+| Journal : … (3 interrupteurs) | Configuration | Active ou coupe les lignes de diagnostic (une ligne par trame, CRC, octets bruts) |
+| Radio FSCTRL0, FOCCFG, BSCFG, MDMCFG4, MDMCFG3, DEVIATN, AGCCTRL2/1/0 | Configuration | Règle le CC1101 en direct (valeur décimale du registre), sans reflasher ; non mémorisé |
 
 **Tableau de bord Eau** : *Paramètres → Tableaux de bord → Énergie → Consommation d'eau → Ajouter une source* → `Index eau`. Les statistiques se remplissent à partir de l'heure suivante.
 
