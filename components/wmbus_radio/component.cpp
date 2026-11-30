@@ -47,6 +47,10 @@ void Radio::loop() {
 
   auto frame = p->convert_to_frame();
 
+  // Diagnostic temporaire : résultat des CRC des trames de 45 octets, à rapprocher de la ligne FREQEST.
+  if (p->raw_size() == 45)
+    ESP_LOGI(TAG, "Trame de 45 octets : CRC %s", frame ? "valide" : "faux");
+
   if (!frame)
     return;
 

@@ -376,6 +376,12 @@ bool CC1101::read_in_task(uint8_t *buffer, size_t length, uint32_t offset) {
     // Le RSSI est lu après la trame (le CC1101 garde la dernière valeur mesurée).
     this->last_rssi_ = (int8_t)this->read_status_register(CC1101_RSSI);
 
+    // Diagnostic temporaire : FREQEST (SWRS061I, registre 0x32), entier signé, 1 pas = f_xosc / 2^14
+    // = 26 MHz / 16384 = 1587 Hz.
+    this->last_freqest_ = (int8_t)this->read_status_register(CC1101_FREQEST);
+    ESP_LOGI(TAG, "Trame : FREQEST=%d (%d Hz), RSSI brut=%d", (int) this->last_freqest_,
+             (int) this->last_freqest_ * 1587, (int) this->last_rssi_);
+
     const uint8_t rxbytes_raw = this->read_status_register(CC1101_RXBYTES);
     if ((rxbytes_raw & 0x80) || marcstate == CC1101_MARCSTATE_RXFIFO_OVERFLOW) {
       ESP_LOGW(TAG, "RX FIFO overflow");
