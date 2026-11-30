@@ -121,11 +121,12 @@ void CC1101::configure_radio_() {
 
   ESP_LOGVV(TAG, "configuring AFC/AGC");
   // FOCCFG: Frequency offset compensation
-  // FOCCFG 0x0E (au lieu de 0x2E) : FOC_BS_CS_GATE = 0 (datasheet SWRS061I p.36 et p.83). Avec le
-  // gate, les boucles de compensation de frequence et de synchro bit sont figees tant que la
-  // porteuse n'est pas detectee (seuil tres bas : AGCCTRL1 = -7 dB). Les trames recues sont
-  // justes ~25 octets puis degenerent (octets repetes).
-  this->write_register(CC1101_FOCCFG, 0x0E);
+  // FOCCFG 0x2E (valeur des projets de référence) : FOC_BS_CS_GATE = 1. La datasheet (SWRS061I, p.83)
+  // dit que la compensation de fréquence se fige tant que la porteuse n'est pas détectée, car en
+  // réception longue sans trafic l'algorithme « dérive vers les limites en suivant le bruit ».
+  // Mesuré sur le montage avec FOCCFG 0x0E (gate à 0) : FREQEST bloqué à +/-51 (limite BW/4 =
+  // +/-81 kHz) sur la plupart des trames, 37 % seulement de CRC valides.
+  this->write_register(CC1101_FOCCFG, 0x2E);
   // BSCFG: Bit synchronization
   this->write_register(CC1101_BSCFG, 0xBF);
   // AGC control

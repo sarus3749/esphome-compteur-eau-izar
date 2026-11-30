@@ -15,4 +15,4 @@ Avec le pilote d'origine, les trames T1 Izar arrivaient avec un en-tête valide 
 - **Débit** `MDMCFG4/3 = 0x5B/0xF8` (99,98 kbit/s), bande de 325 kHz, déviation `0x44`, `AGCCTRL0 = 0xB5`. Les valeurs `0x5C/0x04` (projets de référence) ne détectaient presque rien sur ce montage, et `0x7B/0xF8/0x50` (bande 232 kHz) non plus.
 - **Réinitialisation** : reset logiciel (SRES) puis configuration complète, au démarrage, en secours si la puce ne répond plus (MARCSTATE `0x00` ou `0x1F`), et à la demande avec le bouton « Réinitialiser la radio ».
 
-`FOCCFG = 0x0E` n'a pas été prouvé utile (valeur des projets de référence : `0x2E`).
+`FOCCFG = 0x2E` (valeur des projets de référence, compensation de fréquence figée tant que la porteuse n'est pas détectée). Avec `0x0E` (gate à 0), `FREQEST` restait bloqué à ±51 (±81 kHz, limite BW/4) sur la plupart des trames et seules 37 % des trames de 45 octets avaient des CRC valides.
