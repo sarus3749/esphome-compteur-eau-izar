@@ -81,10 +81,10 @@ void CC1101::configure_radio_() {
   this->write_register(CC1101_FSCTRL1, 0x08);
   // FSCTRL0 = FREQOFF : décalage permanent de fréquence (SWRS061I p.82 : « writing the value from
   // FREQEST into FSCTRL0.FREQOFF »). Même unité que FREQEST (26 MHz / 2^14 = 1587 Hz par pas). Mesure
-  // sur le montage : les trames fortes donnent FREQEST = +51 (limite de la compensation, BW/4 =
-  // +81 kHz), donc la porteuse est au moins 81 kHz trop haute. +51 pas = +81 kHz ; FREQEST montrera
-  // le décalage restant.
-  this->write_register(CC1101_FSCTRL0, 51);
+  // sur le montage : sans décalage, les trames fortes donnent FREQEST = +51 (limite de la
+  // compensation, BW/4 = +81 kHz). Avec FSCTRL0 = 51, elles donnent encore +14 à +18 : le décalage
+  // réel est donc d'environ 51 + 16 = 67 pas (106 kHz).
+  this->write_register(CC1101_FSCTRL0, 67);
 
   ESP_LOGVV(TAG, "setting radio frequency");
   // FREQ = (f_carrier * 2^16) / f_xtal
