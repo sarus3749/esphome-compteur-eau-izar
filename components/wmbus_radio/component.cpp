@@ -45,10 +45,12 @@ void Radio::loop() {
   if (xQueueReceive(this->packet_queue_, &p, 0) != pdPASS)
     return;
 
+  // Diagnostic temporaire : résultat des CRC des trames de 45 octets, à rapprocher de la ligne FREQEST.
+  // (la taille doit être lue avant convert_to_frame, qui consomme les données)
+  const bool full_frame = p->raw_size() == 45;
   auto frame = p->convert_to_frame();
 
-  // Diagnostic temporaire : résultat des CRC des trames de 45 octets, à rapprocher de la ligne FREQEST.
-  if (p->raw_size() == 45)
+  if (full_frame)
     ESP_LOGI(TAG, "Trame de 45 octets : CRC %s", frame ? "valide" : "faux");
 
   if (!frame)
