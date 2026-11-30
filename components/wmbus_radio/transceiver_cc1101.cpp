@@ -79,10 +79,11 @@ void CC1101::configure_radio_() {
   ESP_LOGVV(TAG, "configuring frequency synthesizer");
   // IF frequency: ~152 kHz (typical for 100 kbps)
   this->write_register(CC1101_FSCTRL1, 0x08);
-  // FSCTRL0 = FREQOFF = 0 (pas de décalage permanent). Essais sur le montage (journal FREQEST) :
-  // avec 51 puis 67, les détections de signaux forts sont passées d'environ 50 en 2 min 30 à
-  // quelques-unes en 7 min : le décalage permanent fait perdre des trames, il n'en fait pas gagner.
-  this->write_register(CC1101_FSCTRL0, 0x00);
+  // FSCTRL0 = FREQOFF = 51 : essai de compensation permanente (datasheet SWRS061I §14.1 : écrire
+  // la valeur de FREQEST dans FSCTRL0.FREQOFF). FREQEST vaut +51 (butée, +81 kHz) sur toutes les
+  // vraies trames reçues. Les essais précédents (51 puis 67) étaient faussés par le redémarrage RX
+  // toutes les 50 ms, supprimé depuis. Si la part de trames valides n'augmente pas : revenir à 0x00.
+  this->write_register(CC1101_FSCTRL0, 51);
 
   ESP_LOGVV(TAG, "setting radio frequency");
   // FREQ = (f_carrier * 2^16) / f_xtal
