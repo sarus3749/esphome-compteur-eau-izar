@@ -79,12 +79,10 @@ void CC1101::configure_radio_() {
   ESP_LOGVV(TAG, "configuring frequency synthesizer");
   // IF frequency: ~152 kHz (typical for 100 kbps)
   this->write_register(CC1101_FSCTRL1, 0x08);
-  // FSCTRL0 = FREQOFF : décalage permanent de fréquence (SWRS061I p.82 : « writing the value from
-  // FREQEST into FSCTRL0.FREQOFF »). Même unité que FREQEST (26 MHz / 2^14 = 1587 Hz par pas). Mesure
-  // sur le montage : sans décalage, les trames fortes donnent FREQEST = +51 (limite de la
-  // compensation, BW/4 = +81 kHz). Avec FSCTRL0 = 51, elles donnent encore +14 à +18 : le décalage
-  // réel est donc d'environ 51 + 16 = 67 pas (106 kHz).
-  this->write_register(CC1101_FSCTRL0, 67);
+  // FSCTRL0 = FREQOFF = 0 (pas de décalage permanent). Essais sur le montage (journal FREQEST) :
+  // avec 51 puis 67, les détections de signaux forts sont passées d'environ 50 en 2 min 30 à
+  // quelques-unes en 7 min : le décalage permanent fait perdre des trames, il n'en fait pas gagner.
+  this->write_register(CC1101_FSCTRL0, 0x00);
 
   ESP_LOGVV(TAG, "setting radio frequency");
   // FREQ = (f_carrier * 2^16) / f_xtal
