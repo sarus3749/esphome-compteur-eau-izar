@@ -193,7 +193,7 @@ protected:
   // Réglages modifiables en direct, dans cet ordre : FSCTRL0, FOCCFG, BSCFG, MDMCFG4, MDMCFG3,
   // DEVIATN, AGCCTRL2, AGCCTRL1, AGCCTRL0. Les valeurs initiales sont celles écrites au démarrage.
   static constexpr size_t TUNE_COUNT = 9;
-  uint8_t tune_value_[TUNE_COUNT] = {51, 0x2E, 0xBF, 0x5B, 0xF8, 0x44, 0x43, 0x09, 0xB5};
+  uint8_t tune_value_[TUNE_COUNT] = {51, 0x2E, 0xBF, 0x5B, 0xF8, 0x44, 0x5F, 0xCD, 0xB5};
   bool tune_pending_[TUNE_COUNT] = {false, false, false, false, false, false, false, false, false};
   volatile bool tune_any_{false};
   uint8_t wait_marcstate_(uint8_t state, uint32_t timeout_us);
