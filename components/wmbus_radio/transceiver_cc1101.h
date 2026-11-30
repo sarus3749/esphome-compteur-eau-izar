@@ -192,6 +192,7 @@ protected:
   uint8_t get_rx_bytes();
 
   int8_t last_rssi_{0};
+  int8_t last_freqest_{0};  // diagnostic temporaire : décalage de fréquence de la dernière trame
 
   // Trame entière lue dans la FIFO une fois la réception terminée
   uint8_t frame_buf_[64];
