@@ -29,6 +29,14 @@ public:
       this->radio->request_reset();
   }
 
+  void request_radio_tune(size_t index, uint8_t value) {
+    if (this->radio != nullptr)
+      this->radio->request_tune(index, value);
+  }
+  int radio_tune_default(size_t index) {
+    return this->radio != nullptr ? this->radio->tune_default(index) : 0;
+  }
+
   void add_frame_handler(std::function<void(Frame *)> &&callback);
 
 protected:

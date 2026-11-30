@@ -36,6 +36,11 @@ public:
   // exécutée par la tâche de réception, qui est la seule à utiliser le bus SPI.
   void request_reset() { this->reset_requested_ = true; }
 
+  // Réglages radio modifiables en direct (champs numériques Home Assistant). La valeur est
+  // appliquée par la tâche de réception ; seul le CC1101 les gère.
+  virtual void request_tune(size_t index, uint8_t value) {}
+  virtual int tune_default(size_t index) { return 0; }
+
   template <typename T>
   void attach_data_interrupt(void (*callback)(T *), T *arg) {
     this->irq_pin_->attach_interrupt(callback, arg, this->get_interrupt_type());
