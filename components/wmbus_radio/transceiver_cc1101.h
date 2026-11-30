@@ -200,6 +200,8 @@ protected:
   uint32_t diag_syncs_{0};      // mots de synchro détectés (trames lues)
   uint8_t diag_last_other_{0};  // dernier état différent de RX vu au sondage
   uint32_t diag_last_log_ms_{0};
+  uint32_t diag_last_restart_us_{0};  // instant (micros) de la fin du dernier redémarrage RX
+  uint32_t diag_sync_age_us_{0};      // temps écoulé entre ce redémarrage et la synchro de la trame lue
   int8_t last_freqest_{0};  // diagnostic temporaire : décalage de fréquence de la dernière trame
 
   // Trame entière lue dans la FIFO une fois la réception terminée
