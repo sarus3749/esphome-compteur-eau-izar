@@ -232,7 +232,7 @@ switch:
   - platform: wmbus_radio
     log: trames
     name: "Journal : une ligne par trame (FREQEST, RSSI)"
-    restore_mode: RESTORE_DEFAULT_ON
+    restore_mode: RESTORE_DEFAULT_OFF
   - platform: wmbus_radio
     log: crc
     name: "Journal : CRC des trames de 45 octets"
@@ -240,35 +240,35 @@ switch:
   - platform: wmbus_radio
     log: octets
     name: "Journal : octets bruts des trames fortes"
-    restore_mode: RESTORE_DEFAULT_ON
+    restore_mode: RESTORE_DEFAULT_OFF
 
-# Réglages du CC1101 modifiables en direct (valeur décimale du registre). Non mémorisés :
-# au redémarrage, la radio reprend les valeurs du code.
+# Réglages du CC1101 modifiables en direct (valeur décimale du registre). Mémorisés dans
+# l'ESP32 : au redémarrage, la radio reprend les dernières valeurs saisies (sinon celles du code).
 number:
   - platform: wmbus_radio
     parameter: fsctrl0
-    name: "Radio FSCTRL0 (décalage de fréquence, -128 à 127)"
+    name: "FSCTRL0 (décalage de fréquence, -128 à 127)"
   - platform: wmbus_radio
     parameter: foccfg
-    name: "Radio FOCCFG (compensation de fréquence)"
+    name: "FOCCFG (compensation de fréquence)"
   - platform: wmbus_radio
     parameter: bscfg
-    name: "Radio BSCFG (synchronisation des bits)"
+    name: "BSCFG (synchronisation des bits)"
   - platform: wmbus_radio
     parameter: mdmcfg4
-    name: "Radio MDMCFG4 (bande passante et débit)"
+    name: "MDMCFG4 (bande passante et débit)"
   - platform: wmbus_radio
     parameter: mdmcfg3
-    name: "Radio MDMCFG3 (débit)"
+    name: "MDMCFG3 (débit)"
   - platform: wmbus_radio
     parameter: deviatn
-    name: "Radio DEVIATN (déviation)"
+    name: "DEVIATN (déviation)"
   - platform: wmbus_radio
     parameter: agcctrl2
-    name: "Radio AGCCTRL2 (gain automatique)"
+    name: "AGCCTRL2 (gain automatique)"
   - platform: wmbus_radio
     parameter: agcctrl1
-    name: "Radio AGCCTRL1 (gain automatique)"
+    name: "AGCCTRL1 (gain automatique)"
   - platform: wmbus_radio
     parameter: agcctrl0
-    name: "Radio AGCCTRL0 (gain automatique)"
+    name: "AGCCTRL0 (gain automatique)"
