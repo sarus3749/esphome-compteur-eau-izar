@@ -306,6 +306,7 @@ void CC1101::restart_rx() {
   // Enter RX mode (calibrates on IDLE -> RX with FS_AUTOCAL)
   this->strobe(CC1101_SRX);
   this->wait_marcstate_(CC1101_MARCSTATE_RX, 5000);
+  this->diag_last_restart_us_ = micros();
 }
 
 // Polls MARCSTATE until it equals `state` or RXFIFO_OVERFLOW, or the timeout passes.
@@ -382,6 +383,7 @@ bool CC1101::read_in_task(uint8_t *buffer, size_t length, uint32_t offset) {
   // FIFO en une fois au repos, puis on rend les octets demandés aux appels suivants.
   if (offset == 0) {
     this->diag_syncs_++;
+    this->diag_sync_age_us_ = micros() - this->diag_last_restart_us_;
     this->frame_len_ = 0;
     this->frame_pos_ = 0;
     // AUCUN accès SPI tant que la trame est en cours. Sur ce montage, chaque accès au bus
@@ -412,8 +414,9 @@ bool CC1101::read_in_task(uint8_t *buffer, size_t length, uint32_t offset) {
     // Diagnostic temporaire : FREQEST (SWRS061I, registre 0x32), entier signé, 1 pas = f_xosc / 2^14
     // = 26 MHz / 16384 = 1587 Hz.
     this->last_freqest_ = (int8_t)this->read_status_register(CC1101_FREQEST);
-    ESP_LOGI(TAG, "Trame : FREQEST=%d (%d Hz), RSSI brut=%d", (int) this->last_freqest_,
-             (int) this->last_freqest_ * 1587, (int) this->last_rssi_);
+    ESP_LOGI(TAG, "Trame : FREQEST=%d (%d Hz), RSSI brut=%d, %u us apres le dernier redemarrage RX",
+             (int) this->last_freqest_, (int) this->last_freqest_ * 1587, (int) this->last_rssi_,
+             (unsigned) this->diag_sync_age_us_);
 
     const uint8_t rxbytes_raw = this->read_status_register(CC1101_RXBYTES);
     if ((rxbytes_raw & 0x80) || marcstate == CC1101_MARCSTATE_RXFIFO_OVERFLOW) {
